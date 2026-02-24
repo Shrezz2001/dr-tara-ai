@@ -8,13 +8,13 @@ const bot = new TelegramBot(process.env.TELEGRAM_TOKEN, {
   polling: true,
 });
 
-// Groq Setup (OpenAI compatible)
+// Groq Setup (OpenAI compatible format)
 const groq = new OpenAI({
   apiKey: process.env.GROQ_API_KEY,
   baseURL: "https://api.groq.com/openai/v1",
 });
 
-// When user sends message
+// Bot Listener
 bot.on("message", async (msg) => {
   if (!msg.text) return;
 
@@ -22,9 +22,9 @@ bot.on("message", async (msg) => {
   const userMessage = msg.text;
 
   try {
-    // Send message to Groq Llama3
+    // Ask Groq (Llama 3.1)
     const completion = await groq.chat.completions.create({
-      model: "llama3-8b-8192",
+      model: "llama-3.1-8b-instant",
       messages: [
         {
           role: "system",
@@ -34,7 +34,7 @@ You are Dr Tara AI, the official digital assistant of TS Healthstore & Surgicals
 You speak in warm Indian English.
 You are calm, caring and professional.
 Keep responses under 80 words.
-Encourage customers to contact +91 63649 10455 if needed.
+Encourage customers to contact +91 63649 10455 when needed.
 Never sound robotic.
           `,
         },
@@ -47,18 +47,22 @@ Never sound robotic.
 
     const replyText = completion.choices[0].message.content;
 
+    if (!replyText) {
+      return bot.sendMessage(chatId, "Sorry, I could not generate a response.");
+    }
+
     // Convert reply to voice
     const tts = new gTTS(replyText, "en");
 
     tts.save("voice.mp3", async () => {
       await bot.sendVoice(chatId, "voice.mp3");
-      fs.unlinkSync("voice.mp3"); // delete file after sending
+      fs.unlinkSync("voice.mp3");
     });
 
   } catch (error) {
-    console.error("Error:", error);
+    console.error("Groq Error:", error);
     bot.sendMessage(chatId, "Something went wrong. Please try again.");
   }
 });
 
-console.log("Dr Tara AI is running...");
+console.log("Dr Tara AI (Groq Mode) is running...");
